@@ -1,0 +1,14 @@
+{
+  "name": "sample-target",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A one-page greeting app, the software factory's Sample Target. Changed only by the factory.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "26.13.0"
+  },
+  "scripts": {
+    "start": "node src/main.ts"
+  }
+}
