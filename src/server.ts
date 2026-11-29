@@ -33,28 +33,28 @@ const page = (text: string) =>
 function asked(
   method: string | undefined,
   target: string,
-): { name: string | undefined } | null {
+): string | undefined | null {
   const mark = target.indexOf("?");
   const path = mark === -1 ? target : target.slice(0, mark);
   if (method !== "GET" || path !== "/") return null;
-  if (mark === -1) return { name: undefined };
+  if (mark === -1) return undefined;
   const query = new URLSearchParams(target.slice(mark + 1));
   const names = query.getAll("name");
   if (query.size !== 1 || names.length !== 1) return null;
-  return { name: names[0] };
+  return names[0];
 }
 
 /** The one-page app: GET / answers with the greeting, by `?name=` when given; anything else is not found. */
 export function greetingServer(): Server {
   return createServer((request, response) => {
-    const ask = asked(request.method, String(request.url));
-    if (ask === null) {
+    const name = asked(request.method, String(request.url));
+    if (name === null) {
       response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
       response.end("Not found.\n");
       return;
     }
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    response.end(page(greeting(ask.name)));
+    response.end(page(greeting(name)));
   });
 }
 
