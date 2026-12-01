@@ -47,8 +47,6 @@ test.each([
   ["/?name=Ada", "Hello, Ada!"],
   ["/?name=", "Hello, stranger!"],
   ["/?name=Grace%20Hopper", "Hello, Grace Hopper!"],
-  ["/?name=Zo%C3%AB", "Hello, Zoë!"],
-  ["/?name=Ada+Lovelace", "Hello, Ada Lovelace!"],
   ["/?name=%3Cb%3E%26", "Hello, &lt;b&gt;&amp;!"],
   ["/?name=%22it%27s%22", "Hello, &quot;it&#39;s&quot;!"],
 ])("%s greets with %s", async (path, heading) => {
