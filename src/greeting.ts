@@ -1,4 +1,4 @@
-/** The greeting the page shows: by name when one is given, otherwise to a stranger. */
-export function greeting(name?: string): string {
-  return name ? `Hello, ${name}!` : "Hello, stranger!";
+/** The greeting the page shows. For now it greets everyone as a stranger. */
+export function greeting(): string {
+  return "Hello, stranger.";
 }
