@@ -113,7 +113,7 @@ test.each([
   expect(await response.text()).toBe("Not found.\n");
 });
 
-test.each(["//", "//x", "//?name=Sam", "*", "*?name=Sam"])(
+test.each(["//", "//x", "//?name=Sam", "*", "*?name=Sam", "*:99999"])(
   "%s, which is no address on this site, is not found",
   async (path) => {
     const base = await listening(greetingServer().listen(0, "127.0.0.1"));
