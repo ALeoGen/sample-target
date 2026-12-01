@@ -32,7 +32,7 @@ const askForName = [
 /** The one-page app: GET / greets the name in the address, or asks for one; anything else is not found. */
 export function greetingServer(): Server {
   return createServer((request, response) => {
-    const url = new URL(request.url ?? "/", "http://localhost");
+    const url = new URL(String(request.url), "http://localhost");
     if (request.method !== "GET" || url.pathname !== "/") {
       response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
       response.end("Not found.\n");
