@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
-import type { Server } from "node:http";
+import { request, type Server } from "node:http";
 import { afterEach, expect, test } from "vitest";
 import { greetingServer, start } from "../src/server.ts";
 
@@ -112,6 +112,33 @@ test.each([
   );
   expect(await response.text()).toBe("Not found.\n");
 });
+
+test.each(["//", "//x", "//?name=Sam", "*", "*?name=Sam"])(
+  "%s, which is no address on this site, is not found",
+  async (path) => {
+    const base = await listening(greetingServer().listen(0, "127.0.0.1"));
+    const { status, body } = await new Promise<{
+      status: number | undefined;
+      body: string;
+    }>((done, fail) => {
+      request(`${base}/`, { path, timeout: 2000 }, (response) => {
+        let text = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk: string) => (text += chunk));
+        response.on("end", () => {
+          done({ status: response.statusCode, body: text });
+        });
+      })
+        .on("error", fail)
+        .on("timeout", function (this: { destroy: (e: Error) => void }) {
+          this.destroy(new Error("timed out"));
+        })
+        .end();
+    });
+    expect(status).toBe(404);
+    expect(body).toBe("Not found.\n");
+  },
+);
 
 test("the app starts on this machine only, on the port it is given", async () => {
   const base = await listening(start({ PORT: "0" }));
