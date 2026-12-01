@@ -1,4 +1,4 @@
-/** The greeting the page shows. For now it greets everyone as a stranger. */
-export function greeting(): string {
-  return "Hello, stranger.";
+/** The greeting the page shows for the given name, or nothing when there is no name. */
+export function greeting(name: string | null | undefined): string | undefined {
+  return name?.trim() ? `Hello, ${name}` : undefined;
 }

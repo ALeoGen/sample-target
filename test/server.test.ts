@@ -25,27 +25,84 @@ async function listening(server: Server): Promise<string> {
 const ask = (url: string, method = "GET") =>
   fetch(url, { method, signal: AbortSignal.timeout(2000) });
 
-test("the page greets a stranger", async () => {
+/** The whole page, with this markup in its body. */
+const pageWith = (body: string) =>
+  [
+    "<!doctype html>",
+    '<html lang="en">',
+    '<head><meta charset="utf-8"><title>Greeting</title></head>',
+    `<body>${body}</body>`,
+    "</html>",
+    "",
+  ].join("\n");
+
+test.each([
+  ["/?name=Sam", "Sam"],
+  ["/?name=S%C3%A1m%20Lee", "Sám Lee"],
+])("%s greets the visitor by the name in the address", async (path, name) => {
   const base = await listening(greetingServer().listen(0, "127.0.0.1"));
-  const response = await ask(`${base}/`);
+  const response = await ask(`${base}${path}`);
   expect(response.status).toBe(200);
   expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
-  expect(await response.text()).toBe(
-    [
-      "<!doctype html>",
-      '<html lang="en">',
-      '<head><meta charset="utf-8"><title>Greeting</title></head>',
-      "<body><h1>Hello, stranger.</h1></body>",
-      "</html>",
-      "",
-    ].join("\n"),
+  expect(await response.text()).toBe(pageWith(`<h1>Hello, ${name}</h1>`));
+});
+
+const askingPage = pageWith(
+  [
+    "<h1>What is your name?</h1>",
+    '<form method="get" action="/">',
+    '<input name="name" required pattern=".*\\S.*" aria-label="Your name">',
+    '<button type="submit">Greet me</button>',
+    "</form>",
+  ].join(""),
+);
+
+test.each(["/", "/?x", "/?name=", "/?name=%20%20"])(
+  "%s carries no name, so the page asks for one",
+  async (path) => {
+    const base = await listening(greetingServer().listen(0, "127.0.0.1"));
+    const response = await ask(`${base}${path}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe(
+      "text/html; charset=utf-8",
+    );
+    const body = await response.text();
+    expect(body).toBe(askingPage);
+    expect(body).not.toContain("Hello, ");
+  },
+);
+
+test("a name with markup in it is shown as text", async () => {
+  const base = await listening(greetingServer().listen(0, "127.0.0.1"));
+  const response = await ask(
+    `${base}/?name=%3Cb%3EBo%3C%2Fb%3E%20%26%20%22%27`,
   );
+  const body = await response.text();
+  expect(body).toBe(
+    pageWith("<h1>Hello, &lt;b&gt;Bo&lt;/b&gt; &amp; &quot;&#39;</h1>"),
+  );
+  expect(body).not.toContain("<b>");
+});
+
+test.each([
+  ["&", "&amp;"],
+  ["<", "&lt;"],
+  [">", "&gt;"],
+  ['"', "&quot;"],
+  ["'", "&#39;"],
+])("%s in a name is shown as %s", async (character, escaped) => {
+  const base = await listening(greetingServer().listen(0, "127.0.0.1"));
+  const response = await ask(
+    `${base}/?name=${encodeURIComponent(`a${character}b`)}`,
+  );
+  expect(await response.text()).toBe(pageWith(`<h1>Hello, a${escaped}b</h1>`));
 });
 
 test.each([
   ["/other", "GET"],
-  ["/?x", "GET"],
+  ["/other?name=Sam", "GET"],
   ["/", "POST"],
+  ["/?name=Sam", "POST"],
 ])("%s by %s is not found", async (path, method) => {
   const base = await listening(greetingServer().listen(0, "127.0.0.1"));
   const response = await ask(`${base}${path}`, method);
