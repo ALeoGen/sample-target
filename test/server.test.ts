@@ -80,8 +80,11 @@ test("the page has a background image of its own, fetched from nowhere", async (
   expect(text).not.toContain("url(");
 });
 
-/** Runs the sky's script in a window of 1000 by 500 and moves the pointer to `x`, `y`. */
-function pointAt(x: number, y: number) {
+/**
+ * Runs the sky's script in a window of 1000 by 500, moves the pointer
+ * through `points` in turn, and gives the moon's transform after each move.
+ */
+function movePointer(...points: [number, number][]) {
   const listeners: [unknown, (event: unknown) => void][] = [];
   const moon = { style: { transform: "" } };
   const body = { style: { backgroundPosition: "" } };
@@ -96,16 +99,19 @@ function pointAt(x: number, y: number) {
       getElementById: (id: unknown) => (id === "moon" ? moon : null),
     },
   });
-  for (const [, listener] of listeners) listener({ clientX: x, clientY: y });
+  const moves = points.map(([x, y]) => {
+    for (const [, listener] of listeners) listener({ clientX: x, clientY: y });
+    return moon.style.transform;
+  });
   return {
     events: listeners.map(([type]) => type),
-    moon: moon.style.transform,
+    moves,
     sky: body.style.backgroundPosition,
   };
 }
 
 test("the sky follows the pointer as it moves", () => {
-  expect(pointAt(0, 0).events).toEqual(["pointermove"]);
+  expect(movePointer([0, 0]).events).toEqual(["pointermove"]);
 });
 
 test.each([
@@ -113,19 +119,51 @@ test.each([
   [250, 0, "6px 12px"],
   [1000, 500, "-12px -12px"],
 ])("with the pointer at %i,%i the stars drift to %s", (x, y, stars) => {
-  expect(pointAt(x, y).sky).toBe(
+  expect(movePointer([x, y]).sky).toBe(
     [stars, stars, stars, stars, stars, "0 0", "0 0", "0 0"].join(","),
   );
 });
 
 test.each([
-  [0, 0, "translate(0px, 0px)"],
-  [780, 210, "translate(0px, -60px)"],
-  [680, 110, "translate(60px, 0px)"],
-  [780, 110, "translate(0px, 0px)"],
-])("with the pointer at %i,%i the moon moves by %s", (x, y, transform) => {
-  expect(pointAt(x, y).moon).toBe(transform);
-});
+  [[[0, 0]], ["translate(0px, 0px)"]],
+  [[[780, 210]], ["translate(0px, -60px)"]],
+  [[[700, 50]], ["translate(48px, 36px)"]],
+  [[[780, 110]], ["translate(-160px, 0px)"]],
+  [
+    [
+      [680, 110],
+      [780, 110],
+    ],
+    ["translate(60px, 0px)", "translate(160px, 0px)"],
+  ],
+  [
+    [
+      [680, 110],
+      [700, 110],
+    ],
+    ["translate(60px, 0px)", "translate(80px, 0px)"],
+  ],
+  [
+    [
+      [680, 110],
+      [780, 110],
+      [700, 110],
+    ],
+    ["translate(60px, 0px)", "translate(160px, 0px)", "translate(160px, 0px)"],
+  ],
+  [
+    [
+      [680, 110],
+      [620, 110],
+    ],
+    ["translate(60px, 0px)", "translate(0px, 0px)"],
+  ],
+] as [[number, number][], string[]][])(
+  "with the pointer moving through %j the moon moves by %j",
+  (points, moves) => {
+    expect(movePointer(...points).moves).toEqual(moves);
+  },
+);
 
 test("a name in the address is shown as plain text", async () => {
   expect(await pageAt("/?name=%3Cb%3ESam%3C%2Fb%3E")).toBe(

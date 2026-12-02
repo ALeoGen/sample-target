@@ -30,16 +30,32 @@ const style = [
 /**
  * The browser's script that makes the sky answer the pointer: the stars
  * drift a little against it, and the moon keeps 160 pixels away from it.
+ * The moon flees from where it is now, not from where it started, so it
+ * keeps running as the pointer chases it, and it only glides back home
+ * once the pointer is 160 pixels or more from home.
  */
 export const skyScript = `const moon = document.getElementById("moon");
+let moonX = 0;
+let moonY = 0;
 addEventListener("pointermove", (event) => {
   const stars = \`\${(event.clientX / innerWidth - 0.5) * -24}px \${(event.clientY / innerHeight - 0.5) * -24}px\`;
   document.body.style.backgroundPosition = [stars, stars, stars, stars, stars, "0 0", "0 0", "0 0"].join(",");
-  const dx = innerWidth * 0.78 - event.clientX;
-  const dy = innerHeight * 0.22 - event.clientY;
-  const distance = Math.hypot(dx, dy);
-  const push = Math.max(0, 160 - distance) / (distance || 1);
-  moon.style.transform = \`translate(\${dx * push}px, \${dy * push}px)\`;
+  const homeX = innerWidth * 0.78;
+  const homeY = innerHeight * 0.22;
+  if (Math.hypot(homeX - event.clientX, homeY - event.clientY) >= 160) {
+    moonX = 0;
+    moonY = 0;
+  } else {
+    const dx = homeX + moonX - event.clientX;
+    const dy = homeY + moonY - event.clientY;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 160) {
+      const [awayX, awayY] = distance ? [dx / distance, dy / distance] : [-1, 0];
+      moonX = event.clientX + awayX * 160 - homeX;
+      moonY = event.clientY + awayY * 160 - homeY;
+    }
+  }
+  moon.style.transform = \`translate(\${moonX}px, \${moonY}px)\`;
 });`;
 
 const page = (body: string) =>
