@@ -3,7 +3,6 @@ import { runInNewContext } from "node:vm";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterEach, expect, test } from "vitest";
-import { askForName } from "../src/greeting.ts";
 import { greetingServer, skyScript, start } from "../src/server.ts";
 
 const servers: Server[] = [];
@@ -47,14 +46,19 @@ const style = [
   "box-shadow:0 0 6vmin 2vmin rgba(255,233,160,.35);",
   "transition:transform .25s ease-out}",
   "h1{position:relative;color:#fff;background:rgba(0,0,0,.55);padding:.5em 1em;border-radius:.4em}",
+  "form{position:relative;color:#fff;background:rgba(0,0,0,.55);padding:.5em 1em;border-radius:.4em}",
 ].join("");
+
+/** The field Sam types a name in, with Greet and Reset beside it. */
+const nameForm =
+  '<form action="/" method="get"><label>What\'s your name? <input name="name" autocomplete="off"></label> <button>Greet</button> <button type="reset">Reset</button></form>';
 
 const page = (body: string) =>
   [
     "<!doctype html>",
     '<html lang="en">',
     `<head><meta charset="utf-8"><title>Greeting</title><style>${style}</style></head>`,
-    `<body><div id="moon"></div>${body}<script>${skyScript}</script></body>`,
+    `<body><div id="moon"></div>${body}${nameForm}<script>${skyScript}</script></body>`,
     "</html>",
     "",
   ].join("\n");
@@ -73,6 +77,19 @@ test("a name in the address is greeted straight away, with no pop-up", async () 
   expect(text).toBe(page("<h1>Hello, Sam!</h1>"));
   expect(text).not.toContain("prompt(");
 });
+
+test.each(["/?name=Ada", "/"])(
+  "%s has an empty, editable name field with Reset beside it",
+  async (path) => {
+    const text = await pageAt(path);
+    expect(text).toContain(
+      '<form action="/" method="get"><label>What\'s your name? <input name="name" autocomplete="off"></label> <button>Greet</button> <button type="reset">Reset</button></form>',
+    );
+    expect(text).not.toContain("value=");
+    expect(text).not.toContain("disabled");
+    expect(text).not.toContain("readonly");
+  },
+);
 
 test("the page has a background image of its own, fetched from nowhere", async () => {
   const text = await pageAt("/?name=Sam");
@@ -218,11 +235,11 @@ test.each([
 });
 
 test.each(["/", "/?x", "/?name=", "/?name=%20%20"])(
-  "%s asks for a name",
+  "%s greets a stranger on the page, with no pop-up",
   async (path) => {
-    expect(await pageAt(path)).toBe(
-      page(`<h1></h1><script>${askForName}</script>`),
-    );
+    const text = await pageAt(path);
+    expect(text).toBe(page("<h1>Hello, stranger!</h1>"));
+    expect(text).not.toContain("prompt(");
   },
 );
 
