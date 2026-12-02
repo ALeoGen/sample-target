@@ -1,11 +1,11 @@
 import { createServer, type Server } from "node:http";
-import { greeting } from "./greeting.ts";
+import { askForName, greeting } from "./greeting.ts";
 
 /** Makes text safe to put in the page as plain text. */
 const escapeHtml = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-/** The page's look: its heading and name field on a night sky with a moon, stars and hills. */
+/** The page's look: its heading on a night sky with a moon, stars and hills. */
 const style = [
   "body{margin:0;min-height:100vh;display:grid;place-items:center;",
   "font-family:system-ui,sans-serif;background-color:#141836;",
@@ -25,16 +25,7 @@ const style = [
   "box-shadow:0 0 6vmin 2vmin rgba(255,233,160,.35);",
   "transition:transform .25s ease-out}",
   "h1{position:relative;color:#fff;background:rgba(0,0,0,.55);padding:.5em 1em;border-radius:.4em}",
-  "form{position:relative;color:#fff;background:rgba(0,0,0,.55);padding:.5em 1em;border-radius:.4em}",
 ].join("");
-
-/**
- * The field Sam types a name in, with Greet and Reset beside it. It starts
- * empty and the browser does not refill it, so Reset, the browser's own
- * form reset, puts it back to empty, still editable, without a request.
- */
-const nameForm =
-  '<form action="/" method="get"><label>What\'s your name? <input name="name" autocomplete="off"></label> <button>Greet</button> <button type="reset">Reset</button></form>';
 
 /**
  * The browser's script that makes the sky answer the pointer: the stars
@@ -75,14 +66,14 @@ const page = (body: string) =>
     "<!doctype html>",
     '<html lang="en">',
     `<head><meta charset="utf-8"><title>Greeting</title><style>${style}</style></head>`,
-    `<body><div id="moon"></div>${body}${nameForm}<script>${skyScript}</script></body>`,
+    `<body><div id="moon"></div>${body}<script>${skyScript}</script></body>`,
     "</html>",
     "",
   ].join("\n");
 
 /**
  * The one-page app: GET / answers with the greeting for the name in the
- * address, or a stranger when there is none; anything else is not found.
+ * address, or with a page that asks for one; anything else is not found.
  */
 export function greetingServer(): Server {
   return createServer((request, response) => {
@@ -97,7 +88,13 @@ export function greetingServer(): Server {
     }
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     const text = greeting(new URLSearchParams(target.slice(1)).get("name"));
-    response.end(page(`<h1>${escapeHtml(text)}</h1>`));
+    response.end(
+      page(
+        text === undefined
+          ? `<h1></h1><script>${askForName}</script>`
+          : `<h1>${escapeHtml(text)}</h1>`,
+      ),
+    );
   });
 }
 
