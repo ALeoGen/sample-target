@@ -158,6 +158,44 @@ test.each([
     ],
     ["translate(60px, 0px)", "translate(0px, 0px)"],
   ],
+  [
+    [
+      [680, 110],
+      [780, 110],
+      [900, 110],
+      [940, 110],
+    ],
+    [
+      "translate(60px, 0px)",
+      "translate(160px, 0px)",
+      "translate(280px, 0px)",
+      "translate(320px, 0px)",
+    ],
+  ],
+  [
+    [
+      [680, 110],
+      [780, 110],
+      [860, 250],
+    ],
+    ["translate(60px, 0px)", "translate(160px, 0px)", "translate(160px, 0px)"],
+  ],
+  [
+    [
+      [680, 110],
+      [780, 110],
+      [600, 110],
+    ],
+    ["translate(60px, 0px)", "translate(160px, 0px)", "translate(0px, 0px)"],
+  ],
+  [
+    [
+      [680, 110],
+      [780, 110],
+      [1200, 110],
+    ],
+    ["translate(60px, 0px)", "translate(160px, 0px)", "translate(0px, 0px)"],
+  ],
 ] as [[number, number][], string[]][])(
   "with the pointer moving through %j the moon moves by %j",
   (points, moves) => {
