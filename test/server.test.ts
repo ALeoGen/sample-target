@@ -27,10 +27,10 @@ async function listening(server: Server): Promise<string> {
 const ask = (url: string, method = "GET") =>
   fetch(url, { method, signal: AbortSignal.timeout(2000) });
 
-/** The page's look: its heading on a night sky with a moon, stars and hills. */
+/** The page's look: its heading on a soft light blue sky with a moon, stars and hills. */
 const style = [
   "body{margin:0;min-height:100vh;display:grid;place-items:center;",
-  "font-family:system-ui,sans-serif;background-color:#141836;",
+  "font-family:system-ui,sans-serif;background-color:#d6ecfa;",
   "background-image:",
   "radial-gradient(circle at 12% 18%,#fff 0 1.5px,transparent 2.5px),",
   "radial-gradient(circle at 35% 9%,#fff 0 1px,transparent 2px),",
@@ -39,7 +39,7 @@ const style = [
   "radial-gradient(circle at 24% 40%,#fff 0 1px,transparent 2px),",
   "radial-gradient(ellipse 70% 30% at 20% 100%,#1f4d3a 0 99%,transparent 100%),",
   "radial-gradient(ellipse 80% 35% at 85% 100%,#2b6b4f 0 99%,transparent 100%),",
-  "linear-gradient(#0b0e2a,#3a2f6b 60%,#c0587e);",
+  "linear-gradient(#d6ecfa,#d6ecfa);",
   "background-attachment:fixed}",
   "#moon{position:fixed;left:78%;top:22%;width:12vmin;height:12vmin;",
   "margin:-6vmin 0 0 -6vmin;border-radius:50%;",
@@ -72,6 +72,15 @@ test("a name in the address is greeted straight away, with no pop-up", async () 
   const text = await pageAt("/?name=Sam");
   expect(text).toBe(page("<h1>Hello, Sam!</h1>"));
   expect(text).not.toContain("prompt(");
+});
+
+test("the whole page has a soft light blue background", async () => {
+  const text = await pageAt("/?name=Sam");
+  expect(text).toContain("background-color:#d6ecfa");
+  expect(text).toContain("linear-gradient(#d6ecfa,#d6ecfa)");
+  for (const night of ["#141836", "#0b0e2a", "#3a2f6b", "#c0587e"]) {
+    expect(text).not.toContain(night);
+  }
 });
 
 test("the page has a background image of its own, fetched from nowhere", async () => {
